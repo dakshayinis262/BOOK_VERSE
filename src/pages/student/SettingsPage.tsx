@@ -27,7 +27,7 @@ export function SettingsPage({ mode = 'student' }: { mode?: 'student' | 'admin' 
           <p className="text-xs text-[#94A39C] leading-relaxed">
             {isSupabaseConfigured
               ? 'BookVerse is connected to your live Supabase project for authentication, catalog, borrowing RPCs, and Edge Functions.'
-              : 'No VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY detected. Running in isolated local Demo Mode.'}
+              : 'No VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY detected. Running in isolated local Demo Mode.'}
           </p>
         </div>
 

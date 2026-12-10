@@ -2,13 +2,13 @@
 
 This document specifies the exact database schema, Row Level Security (RLS) policies, atomic RPC functions, and Edge Function contract expected by the BookVerse frontend.
 
-## 1. Environment Variables (Frontend)
+## 1. Environment Variables (Frontend & Vercel)
 
-Create a `.env` file in the project root:
+Create a `.env.local` file in the project root (and configure the exact same variables in **Vercel → Project Settings → Environment Variables**):
 
 ```env
-VITE_SUPABASE_URL=https://lkvxdvzqtuxihpecuwdm.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_P7AwkshrNm3E9E6UR-bXrQ_zkpzgWQf
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 VITE_GEMINI_FUNCTION_NAME=recommend-books
 ```
 

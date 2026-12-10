@@ -22,7 +22,12 @@ export const bookService = {
     } else {
       const { data, error } = await supabase.from('books').select('*');
       if (error) return { data: null, error: error.message, isDemo: false };
-      books = (data as Book[]) ?? [];
+      books = ((data as Book[]) ?? []).map((b) => ({
+        ...b,
+        subjects: Array.isArray(b.subjects) ? b.subjects : [],
+        average_rating: Number(b.average_rating ?? 0),
+        total_reviews: Number(b.total_reviews ?? 0),
+      }));
     }
 
     const q = filters.search?.trim().toLowerCase();

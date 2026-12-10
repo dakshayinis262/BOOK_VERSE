@@ -23,10 +23,24 @@ export const authService = {
       .from('profiles')
       .select('*')
       .eq('id', session.user.id)
-      .single();
+      .maybeSingle();
 
     if (error) {
       return { data: null, error: error.message, isDemo: false };
+    }
+    if (!data) {
+      const { data: created, error: createErr } = await supabase
+        .from('profiles')
+        .insert({
+          id: session.user.id,
+          email: session.user.email ?? '',
+          full_name: (session.user.user_metadata?.full_name as string | undefined) || 'Student',
+          role: 'student',
+        })
+        .select()
+        .single();
+      if (createErr) return { data: null, error: createErr.message, isDemo: false };
+      return { data: created as UserProfile, error: null, isDemo: false };
     }
     return { data: data as UserProfile, error: null, isDemo: false };
   },
@@ -58,14 +72,36 @@ export const authService = {
       .from('profiles')
       .select('*')
       .eq('id', data.user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || !profile) {
+    if (profileError) {
       return {
         data: null,
-        error: profileError?.message ?? 'Authenticated, but user profile could not be loaded.',
+        error: profileError.message,
         isDemo: false,
       };
+    }
+
+    if (!profile) {
+      const { data: created, error: createErr } = await supabase
+        .from('profiles')
+        .insert({
+          id: data.user.id,
+          email: data.user.email ?? email.trim(),
+          full_name: (data.user.user_metadata?.full_name as string | undefined) || 'Student',
+          role: 'student',
+        })
+        .select()
+        .single();
+
+      if (createErr || !created) {
+        return {
+          data: null,
+          error: createErr?.message ?? 'Authenticated, but user profile could not be created.',
+          isDemo: false,
+        };
+      }
+      return { data: created as UserProfile, error: null, isDemo: false };
     }
 
     return { data: profile as UserProfile, error: null, isDemo: false };
@@ -106,14 +142,28 @@ export const authService = {
     if (error) return { data: null, error: error.message, isDemo: false };
     if (!data.user) return { data: null, error: 'Registration failed.', isDemo: false };
 
-    // If email confirmation is disabled, session exists and profile can be fetched
+    // If email confirmation is disabled, session exists and profile can be fetched/ensured
     if (data.session) {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileErr } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
+      if (profileErr) return { data: null, error: profileErr.message, isDemo: false };
       if (profile) return { data: profile as UserProfile, error: null, isDemo: false };
+
+      const { data: created, error: createErr } = await supabase
+        .from('profiles')
+        .insert({
+          id: data.user.id,
+          email: email.trim(),
+          full_name: fullName.trim(),
+          role: 'student',
+        })
+        .select()
+        .single();
+      if (createErr) return { data: null, error: createErr.message, isDemo: false };
+      if (created) return { data: created as UserProfile, error: null, isDemo: false };
     }
 
     return {

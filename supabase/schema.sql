@@ -20,30 +20,49 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.profiles to authenticated;
+
 alter table public.profiles enable row level security;
 
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$$;
+
+create or replace function public.get_my_profile_role()
+returns text language sql stable security definer set search_path = public as $$
+  select role from public.profiles where id = auth.uid() limit 1;
+$$;
+
+drop policy if exists "Users can view own profile or admins view all" on public.profiles;
+drop policy if exists "Users can update own non-role fields" on public.profiles;
+drop policy if exists "Users can insert own student profile" on public.profiles;
+
 create policy "Users can view own profile or admins view all"
-  on public.profiles for select
-  using (
-    auth.uid() = id
-    or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  on public.profiles for select to authenticated
+  using (auth.uid() = id or public.is_admin());
+
+create policy "Users can insert own student profile"
+  on public.profiles for insert to authenticated
+  with check (auth.uid() = id and role = 'student');
 
 create policy "Users can update own non-role fields"
-  on public.profiles for update
+  on public.profiles for update to authenticated
   using (auth.uid() = id)
-  with check (auth.uid() = id and role = (select role from public.profiles where id = auth.uid()));
+  with check (auth.uid() = id and role = public.get_my_profile_role());
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, email, full_name, role)
   values (
     new.id,
-    new.email,
+    coalesce(new.email, ''),
     coalesce(new.raw_user_meta_data->>'full_name', 'Student'),
     'student'
-  );
+  )
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
@@ -72,11 +91,18 @@ create table if not exists public.books (
   created_at timestamptz not null default now()
 );
 
+grant select on table public.books to anon, authenticated;
+grant insert, update, delete on table public.books to authenticated;
+
 alter table public.books enable row level security;
 
-create policy "Anyone can read books" on public.books for select using (true);
-create policy "Only admins can modify books" on public.books for all
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+drop policy if exists "Anyone can read books" on public.books;
+drop policy if exists "Only admins can modify books" on public.books;
+
+create policy "Anyone can read books" on public.books for select to anon, authenticated using (true);
+create policy "Only admins can modify books" on public.books for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
 -- 3. Wishlists
 create table if not exists public.wishlists (

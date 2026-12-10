@@ -11,7 +11,7 @@ export interface BookFilters {
   sortBy?: 'rating' | 'newest' | 'title' | 'popular' | 'trending';
 }
 
-function normalizeBook(raw: Record<string, unknown>): Book {
+export function normalizeBook(raw: Record<string, unknown>): Book {
   const subjects: string[] = Array.isArray(raw.subjects)
     ? raw.subjects.map(String)
     : typeof raw.subject === 'string' && raw.subject.trim()

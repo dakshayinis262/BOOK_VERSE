@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '@/services/supabase/client';
 import { demoStore } from '@/services/demoStore';
+import { normalizeBook } from '@/services/books/bookService';
 import type { BorrowRecord, ServiceResult } from '@/types';
 
 const MAX_ACTIVE_BORROWS = 5;
@@ -27,7 +28,11 @@ export const borrowingService = {
       .order('created_at', { ascending: false });
 
     if (error) return { data: null, error: error.message, isDemo: false };
-    return { data: (data as BorrowRecord[]) ?? [], error: null, isDemo: false };
+    const normalized = ((data as BorrowRecord[]) ?? []).map((rec) => ({
+      ...rec,
+      book: rec.book ? normalizeBook(rec.book as unknown as Record<string, unknown>) : undefined,
+    }));
+    return { data: normalized, error: null, isDemo: false };
   },
 
   async requestBorrow(userId: string, bookId: string): Promise<ServiceResult<BorrowRecord>> {

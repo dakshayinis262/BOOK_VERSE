@@ -102,8 +102,14 @@ export function BookCard({
         <div className="mt-auto pt-3 flex items-center justify-between border-t border-white/[0.06] text-xs">
           <div className="flex items-center gap-1 text-[#F5F7F6]">
             <Star className="w-3.5 h-3.5 text-[#10B981] fill-[#10B981]" />
-            <span className="font-medium">{book.average_rating.toFixed(1)}</span>
-            <span className="text-[#94A39C]">({book.total_reviews})</span>
+            {book.total_reviews > 0 || book.average_rating > 0 ? (
+              <>
+                <span className="font-medium">{book.average_rating.toFixed(1)}</span>
+                <span className="text-[#94A39C]">({book.total_reviews})</span>
+              </>
+            ) : (
+              <span className="text-[#94A39C] text-[11px]">No ratings yet</span>
+            )}
           </div>
           <span className="text-[#94A39C] font-mono-tech text-[11px]">{book.published_year}</span>
         </div>

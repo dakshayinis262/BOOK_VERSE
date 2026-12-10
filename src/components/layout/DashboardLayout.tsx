@@ -203,8 +203,10 @@ export function DashboardLayout({
             {user?.full_name?.charAt(0).toUpperCase() || 'U'}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-[#F5F7F6] truncate">{user?.full_name || 'Guest'}</p>
-            <p className="text-[11px] text-[#94A39C] truncate">{user?.email || 'Not signed in'}</p>
+            <p className="text-xs font-medium text-[#F5F7F6] truncate">{user?.full_name || 'Student'}</p>
+            <p className="text-[11px] text-[#94A39C] truncate">
+              {user ? user.email || 'Signed in' : 'Not signed in'}
+            </p>
           </div>
         </div>
         <button

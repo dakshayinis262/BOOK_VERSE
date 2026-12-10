@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, supabase } from '@/services/supabase/client';
 import { demoStore } from '@/services/demoStore';
-import type { Book, ServiceResult } from '@/types';
+import type { Book, BookCategory, ServiceResult } from '@/types';
 
 export interface BookFilters {
   search?: string;
@@ -9,6 +9,57 @@ export interface BookFilters {
   difficulty?: 'All' | 'Beginner' | 'Intermediate' | 'Advanced';
   minRating?: number;
   sortBy?: 'rating' | 'newest' | 'title' | 'popular' | 'trending';
+}
+
+function normalizeBook(raw: Record<string, unknown>): Book {
+  const subjects: string[] = Array.isArray(raw.subjects)
+    ? raw.subjects.map(String)
+    : typeof raw.subject === 'string' && raw.subject.trim()
+    ? raw.subject
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const hasNumericAvail = typeof raw.available_copies === 'number' && !Number.isNaN(raw.available_copies);
+  const availableCopies = hasNumericAvail
+    ? (raw.available_copies as number)
+    : typeof raw.availability === 'boolean'
+    ? raw.availability
+      ? 1
+      : 0
+    : 0;
+
+  const hasNumericTotal = typeof raw.total_copies === 'number' && !Number.isNaN(raw.total_copies);
+  const totalCopies = hasNumericTotal ? (raw.total_copies as number) : Math.max(1, availableCopies);
+
+  const avgRaw = Number(raw.average_rating ?? raw.rating ?? 0);
+  const revRaw = Number(raw.total_reviews ?? 0);
+  const yearRaw = Number(raw.published_year ?? raw.publication_year ?? 2024);
+
+  const difficultyRaw = raw.difficulty ?? raw.reading_level;
+  const difficulty =
+    difficultyRaw === 'Beginner' || difficultyRaw === 'Intermediate' || difficultyRaw === 'Advanced'
+      ? difficultyRaw
+      : undefined;
+
+  return {
+    id: String(raw.id),
+    title: String(raw.title ?? 'Untitled'),
+    author: String(raw.author ?? 'Unknown Author'),
+    category: (raw.category as BookCategory) || 'Computer Science',
+    subjects,
+    description: String(raw.description ?? ''),
+    isbn: raw.isbn ? String(raw.isbn) : undefined,
+    published_year: Number.isFinite(yearRaw) ? yearRaw : 2024,
+    cover_url: String(raw.cover_url ?? raw.cover_image ?? ''),
+    total_copies: totalCopies,
+    available_copies: availableCopies,
+    average_rating: Number.isFinite(avgRaw) ? avgRaw : 0,
+    total_reviews: Number.isFinite(revRaw) ? revRaw : 0,
+    difficulty,
+    created_at: String(raw.created_at ?? new Date().toISOString()),
+  };
 }
 
 export const bookService = {
@@ -22,12 +73,7 @@ export const bookService = {
     } else {
       const { data, error } = await supabase.from('books').select('*');
       if (error) return { data: null, error: error.message, isDemo: false };
-      books = ((data as Book[]) ?? []).map((b) => ({
-        ...b,
-        subjects: Array.isArray(b.subjects) ? b.subjects : [],
-        average_rating: Number(b.average_rating ?? 0),
-        total_reviews: Number(b.total_reviews ?? 0),
-      }));
+      books = ((data as Record<string, unknown>[]) ?? []).map(normalizeBook);
     }
 
     const q = filters.search?.trim().toLowerCase();
@@ -80,7 +126,7 @@ export const bookService = {
         break;
       case 'popular':
       default:
-        books.sort((a, b) => b.total_reviews - a.total_reviews);
+        books.sort((a, b) => b.total_reviews - a.total_reviews || b.average_rating - a.average_rating);
         break;
     }
 
@@ -100,14 +146,8 @@ export const bookService = {
 
     const { data, error } = await supabase.from('books').select('*').eq('id', id).single();
     if (error) return { data: null, error: error.message, isDemo: false };
-    const b = data as Book;
     return {
-      data: {
-        ...b,
-        subjects: Array.isArray(b.subjects) ? b.subjects : [],
-        average_rating: Number(b.average_rating ?? 0),
-        total_reviews: Number(b.total_reviews ?? 0),
-      },
+      data: normalizeBook(data as Record<string, unknown>),
       error: null,
       isDemo: false,
     };

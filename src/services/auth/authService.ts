@@ -2,6 +2,34 @@ import { isSupabaseConfigured, supabase } from '@/services/supabase/client';
 import { demoStore } from '@/services/demoStore';
 import type { ServiceResult, UserProfile } from '@/types';
 
+function normalizeProfile(
+  raw: Record<string, unknown>,
+  authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> }
+): UserProfile {
+  return {
+    id: String(raw.id ?? authUser.id),
+    email: String(raw.email || authUser.email || ''),
+    full_name: String(
+      raw.full_name ||
+        raw.name ||
+        authUser.user_metadata?.full_name ||
+        authUser.email?.split('@')[0] ||
+        'Student'
+    ),
+    role: raw.role === 'admin' ? 'admin' : 'student',
+    avatar_url: raw.avatar_url ? String(raw.avatar_url) : undefined,
+    college: raw.college ? String(raw.college) : undefined,
+    department: raw.department ? String(raw.department) : undefined,
+    academic_year: raw.academic_year ? String(raw.academic_year) : undefined,
+    preferred_subjects: Array.isArray(raw.preferred_subjects) ? raw.preferred_subjects.map(String) : [],
+    reading_interests: Array.isArray(raw.reading_interests) ? raw.reading_interests.map(String) : [],
+    favorite_categories: Array.isArray(raw.favorite_categories) ? raw.favorite_categories.map(String) : [],
+    reading_goals: raw.reading_goals ? String(raw.reading_goals) : undefined,
+    created_at: String(raw.created_at ?? new Date().toISOString()),
+    updated_at: raw.updated_at ? String(raw.updated_at) : undefined,
+  };
+}
+
 export const authService = {
   async getCurrentProfile(): Promise<ServiceResult<UserProfile | null>> {
     if (!isSupabaseConfigured || !supabase) {
@@ -40,9 +68,9 @@ export const authService = {
         .select()
         .single();
       if (createErr) return { data: null, error: createErr.message, isDemo: false };
-      return { data: created as UserProfile, error: null, isDemo: false };
+      return { data: normalizeProfile(created as Record<string, unknown>, session.user), error: null, isDemo: false };
     }
-    return { data: data as UserProfile, error: null, isDemo: false };
+    return { data: normalizeProfile(data as Record<string, unknown>, session.user), error: null, isDemo: false };
   },
 
   async signIn(email: string, password: string): Promise<ServiceResult<UserProfile>> {
@@ -101,10 +129,10 @@ export const authService = {
           isDemo: false,
         };
       }
-      return { data: created as UserProfile, error: null, isDemo: false };
+      return { data: normalizeProfile(created as Record<string, unknown>, data.user), error: null, isDemo: false };
     }
 
-    return { data: profile as UserProfile, error: null, isDemo: false };
+    return { data: normalizeProfile(profile as Record<string, unknown>, data.user), error: null, isDemo: false };
   },
 
   async signUp(fullName: string, email: string, password: string): Promise<ServiceResult<UserProfile>> {

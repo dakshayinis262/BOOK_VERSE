@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '@/services/supabase/client';
 import { demoStore } from '@/services/demoStore';
+import { bookService } from '@/services/books/bookService';
 import type { AnalyticsOverview, Book, BorrowRecord, ServiceResult } from '@/types';
 
 function computeAnalytics(
@@ -106,16 +107,15 @@ export const analyticsService = {
     }
 
     const [booksRes, borrowsRes, studentsRes] = await Promise.all([
-      supabase.from('books').select('*'),
+      bookService.listBooks({}),
       supabase.from('borrowings').select('*'),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
     ]);
 
-    if (booksRes.error) return { data: null, error: booksRes.error.message, isDemo: false };
-    if (borrowsRes.error) return { data: null, error: borrowsRes.error.message, isDemo: false };
+    if (booksRes.error) return { data: null, error: booksRes.error, isDemo: false };
 
-    const books = (booksRes.data as Book[]) ?? [];
-    const borrows = (borrowsRes.data as BorrowRecord[]) ?? [];
+    const books = booksRes.data ?? [];
+    const borrows = borrowsRes.error ? [] : ((borrowsRes.data as BorrowRecord[]) ?? []);
     const studentCount = studentsRes.count ?? 0;
 
     return {

@@ -141,7 +141,10 @@ export function StudentDashboardPage() {
     demoStore.setDashboardWidgets(user.id, next);
   };
 
-  const totalAvailable = useMemo(() => books.reduce((sum, b) => sum + b.available_copies, 0), [books]);
+  const totalAvailable = useMemo(
+    () => books.reduce((sum, b) => sum + (Number.isFinite(b.available_copies) ? b.available_copies : 0), 0),
+    [books]
+  );
   const activeBorrows = useMemo(
     () => borrows.filter((b) => b.status === 'active' || b.status === 'overdue' || b.status === 'return_requested'),
     [borrows]

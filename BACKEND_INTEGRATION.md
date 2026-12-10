@@ -7,8 +7,8 @@ This document specifies the exact database schema, Row Level Security (RLS) poli
 Create a `.env` file in the project root:
 
 ```env
-VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+VITE_SUPABASE_URL=https://lkvxdvzqtuxihpecuwdm.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_P7AwkshrNm3E9E6UR-bXrQ_zkpzgWQf
 VITE_GEMINI_FUNCTION_NAME=recommend-books
 ```
 

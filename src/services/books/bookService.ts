@@ -100,7 +100,17 @@ export const bookService = {
 
     const { data, error } = await supabase.from('books').select('*').eq('id', id).single();
     if (error) return { data: null, error: error.message, isDemo: false };
-    return { data: data as Book, error: null, isDemo: false };
+    const b = data as Book;
+    return {
+      data: {
+        ...b,
+        subjects: Array.isArray(b.subjects) ? b.subjects : [],
+        average_rating: Number(b.average_rating ?? 0),
+        total_reviews: Number(b.total_reviews ?? 0),
+      },
+      error: null,
+      isDemo: false,
+    };
   },
 
   async getSimilarBooks(book: Book, limit = 4): Promise<ServiceResult<Book[]>> {
